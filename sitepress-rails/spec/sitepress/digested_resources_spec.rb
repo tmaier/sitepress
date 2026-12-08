@@ -40,6 +40,22 @@ describe "digested resource URLs", type: :request do
     expect(response.headers["Cache-Control"]).to eq("max-age=31536000, public, immutable")
   end
 
+  # A digest makes the URL safe to cache forever, not the content public.
+  # The dummy controllers below set their policy before Sitepress runs.
+  it "keeps the response private for a matching digest if the app set private" do
+    get "/raw-private#{digested_path}"
+    expect(response).to have_http_status(:ok)
+    expect(response.headers["Cache-Control"].split(", ")).to contain_exactly("private", "max-age=31536000", "immutable")
+  end
+
+  { "the cache_control hash" => "/no-store", "the raw header" => "/raw-no-store" }.each do |how, mount|
+    it "keeps no-store for a matching digest if the app set it through #{how}" do
+      get "#{mount}#{digested_path}"
+      expect(response).to have_http_status(:ok)
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+    end
+  end
+
   it "redirects a stale digest to the current digested URL" do
     get "/images/dot-0123abcd.gif"
     expect(response).to have_http_status(:found)

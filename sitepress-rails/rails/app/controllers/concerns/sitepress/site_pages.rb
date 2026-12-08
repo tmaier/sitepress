@@ -155,8 +155,16 @@ module Sitepress
     end
 
     def app_set_no_store?
-      response.cache_control[:no_store] ||
-        response.headers["Cache-Control"].to_s.match?(/(?:\A|[\s,])no-store(?:[\s,;=]|\z)/i)
+      app_set_cache_control_directive?("no-store")
+    end
+
+    def app_set_private?
+      app_set_cache_control_directive?("private")
+    end
+
+    def app_set_cache_control_directive?(directive)
+      response.cache_control[directive.underscore.to_sym] ||
+        response.headers["Cache-Control"].to_s.match?(/(?:\A|[\s,])#{Regexp.escape(directive)}(?:[\s,;=]|\z)/i)
     end
 
     # A request for the current digest is cached forever. A stale digest
@@ -169,9 +177,14 @@ module Sitepress
         # Cache-Control the app set (e.g. `expires_in` in a before_action):
         # clear Rails' cache_control, which would otherwise be merged over
         # the header. Set the header directly: `expires_in immutable: true`
-        # renders as `immutable=true` on Rails 7.2.
-        response.cache_control.clear
-        response.headers["Cache-Control"] = "max-age=#{DIGESTED_RESOURCE_MAX_AGE.to_i}, public, immutable"
+        # renders as `immutable=true` on Rails 7.2. A digest doesn't make
+        # the content public, though: an app's no-store is kept as is, and
+        # its private keeps the response out of shared caches.
+        unless app_set_no_store?
+          visibility = app_set_private? ? "private" : "public"
+          response.cache_control.clear
+          response.headers["Cache-Control"] = "max-age=#{DIGESTED_RESOURCE_MAX_AGE.to_i}, #{visibility}, immutable"
+        end
         send_file resource.asset.path, disposition: :inline, type: resource.mime_type.to_s
       else
         path = resource.digested_request_path.delete_prefix("/")
