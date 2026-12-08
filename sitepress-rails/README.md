@@ -36,15 +36,15 @@ Files in `app/content/pages` that aren't rendered (PNG, JPEG, GIF, WebP, SVG, PD
 <%# => <img src="/de/foo/hero-3f9a1c2b.webp"> %>
 
 <%# A file next to an index page (de/foo/index.html.erb) is a child of its node. %>
-<%= image_tag current_page.node.get("hero.webp").digested_request_path %>
+<%= image_tag current_page.node.get("hero.webp")&.digested_request_path %>
 
 <%# Next to any other page (de/foo/bar.html.erb) it is a sibling. %>
-<%= image_tag current_page.node.parent.get("hero.webp").digested_request_path %>
+<%= image_tag current_page.node.parent.get("hero.webp")&.digested_request_path %>
 ```
 
 `site.get` returns `nil` for a missing file, so `&.digested_request_path || hero` falls back to the plain path instead of raising.
 
-- A request with the current digest is sent with `Cache-Control: max-age=31536000, public, immutable`, even if the app sets its own `Cache-Control`.
+- A request with the current digest is sent with `Cache-Control: max-age=31536000, public, immutable`, even if the app sets its own `Cache-Control`. Exceptions: an app's `no-store` is kept, and if the app set a `Cache-Control` without `public` (Rails' `expires_in` is private by default), the response says `private` instead of `public`.
 - A request with an old digest redirects to the current one, so cached HTML that still references it keeps working.
 - Digested requests go through the controller's `get`, so files an app hides by overriding `get` stay hidden at their digested URLs.
 - The plain URL keeps working and is revalidated with `ETag` and `Last-Modified`. Use it for files that need a stable URL, such as a service worker, `manifest.webmanifest`, `favicon.ico` or files linked from emails.
