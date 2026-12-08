@@ -200,13 +200,18 @@ module Sitepress
     # or stale. An exact match wins, so a file that is really named
     # `logo-deadbeef.png` is served as is. The resource is looked up through
     # `get`, so files an app hides by overriding `get` stay hidden at their
-    # digested URLs too.
+    # digested URLs too. A `get` override may return a resource without a
+    # digested path (e.g. a page); that is not a digested request, so it
+    # falls through to normal handling.
     def requested_digested_resource
       path = resource_request_path
       return if site.get(path)
 
       digested = site.get_digested(path)
-      get(digested.request_path) if digested
+      return unless digested
+
+      resource = get(digested.request_path)
+      resource if resource.digested_request_path
     end
 
     # Sitepress::ResourceNotFound is handled in the default Sitepress::SiteController

@@ -42,6 +42,25 @@ describe "digested URLs in a controller that hides files in #get", type: :contro
   end
 end
 
+# `get` may return a resource that has no digested path, e.g. a page.
+# That must not turn a request for a digested-looking URL into a 500.
+describe "digested URLs in a controller whose #get returns a resource without a digested path", type: :controller do
+  controller(Sitepress::SiteController) do
+    private
+
+    def get(path)
+      path == "/images/dot.gif" ? site.resources.get("/hi") : super
+    end
+  end
+
+  before { routes.draw { get "*resource_path" => "sitepress/site#show", format: false } }
+
+  it "falls through to the 404 instead of raising on nil" do
+    digest = Digest::SHA256.file(Rails.root.join("app/content/pages/images/dot.gif")).hexdigest[0, 8]
+    expect { get :show, params: { resource_path: "images/dot-#{digest}.gif" } }.to raise_exception(ActionController::RoutingError)
+  end
+end
+
 # An app may set its own Cache-Control, e.g. a short window for its pages.
 # A matching digest still gets the long one: its URL changes with the
 # content, so it can never serve stale bytes.
