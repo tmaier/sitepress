@@ -167,6 +167,12 @@ describe "serving non-renderable resources", type: :request do
     end
   end
 
+  it "doesn't look up a template to digest into the ETag" do
+    expect_any_instance_of(ActionView::LookupContext).not_to receive(:find_all)
+    get path
+    expect(response).to have_http_status(:ok)
+  end
+
   it "uses the same ETag whichever controller serves the file" do
     get "/images/dot.gif"
     etag = response.headers["ETag"]

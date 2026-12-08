@@ -123,8 +123,9 @@ module Sitepress
     # so browsers and CDNs can revalidate with a cheap 304 Not Modified
     # instead of downloading the file again. Files in pages/ are public
     # site content, so shared caches may store them too, unless the app
-    # already set its own Cache-Control. The ETag leaves out the path, so it
-    # survives deploys into a new release directory. An app that set
+    # already set its own Cache-Control. The ETag leaves out the path and the
+    # template digest, so it survives deploys into a new release directory
+    # when the deploy preserves file mtimes. An app that set
     # no-store gets the file without validators: Rails' stale? would swap
     # no-store for private, which still lets browsers store the file.
     def send_binary_resource(resource)
@@ -132,7 +133,7 @@ module Sitepress
       unless app_set_no_store?
         stat = File.stat(path)
         expires_in 0, public: true, must_revalidate: true unless app_set_cache_control?
-        return unless stale?(etag: [stat.mtime.to_i, stat.mtime.nsec, stat.size], last_modified: stat.mtime)
+        return unless stale?(etag: [stat.mtime.to_i, stat.mtime.nsec, stat.size], last_modified: stat.mtime, template: false)
       end
 
       send_file path,
