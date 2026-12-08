@@ -91,11 +91,14 @@ module Sitepress
           status "Copying #{path}"
           cp resource.asset.path, path.expand_path
 
-          # Also write the digested file (e.g. dot-3f9a1c2b.gif) next to the
-          # plain one: a static build has no server to redirect, and the plain
-          # URL must keep working for files that need a stable URL.
+          # Also write the digested file (e.g. images/dot-3f9a1c2b.gif): a
+          # static build has no server to redirect, and the plain URL must
+          # keep working for files that need a stable URL. Build it from the
+          # digested request path, not next to the plain file, which may sit
+          # in a directory index (data/index.json for /data).
           if (digested_request_path = resource.digested_request_path)
-            digested_path = path.dirname.join(File.basename(digested_request_path))
+            digested_path = root_path.join(digested_request_path.delete_prefix("/"))
+            mkdir_p digested_path.dirname
             status "Copying #{digested_path}"
             cp resource.asset.path, digested_path.expand_path
           end

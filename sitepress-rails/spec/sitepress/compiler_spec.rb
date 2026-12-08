@@ -39,5 +39,31 @@ describe Sitepress::Compiler::Files do
       expect(File.binread(build_path.join("images/pair-0123abcd.gif"))).to eq(File.binread(source))
       expect(File.binread(build_path.join("images/pair-0123abcd-#{digest}.gif"))).to eq(File.binread(source))
     end
+
+    context "when a non-renderable file has its node's default format" do
+      # With JSON as the default format, pages/data.json is served at /data
+      # and built to data/index.json, but its digested URL is /data-<digest>.
+      let(:pages_path) { Pathname.new(Dir.mktmpdir).join("pages") }
+      let(:site) do
+        Sitepress::Site.new(root_path: pages_path.dirname).tap do |site|
+          root = Sitepress::Node.new(default_format: :json)
+          root << Sitepress::Directory.new(pages_path)
+          allow(site).to receive(:root).and_return(root)
+        end
+      end
+      before do
+        FileUtils.mkdir_p(pages_path)
+        File.write(pages_path.join("data.json"), "{}")
+      end
+      after { FileUtils.rm_rf(pages_path.dirname) }
+
+      it "writes the digested copy at its digested request path" do
+        resource = site.get("/data")
+        expect(resource.renderable?).to be false
+        subject.compile
+        expect(build_path.join("data/index.json")).to exist
+        expect(build_path.join(resource.digested_request_path.delete_prefix("/"))).to exist
+      end
+    end
   end
 end
