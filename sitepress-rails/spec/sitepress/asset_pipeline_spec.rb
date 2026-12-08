@@ -40,6 +40,10 @@ describe "asset pipeline integration", type: :request do
       expect(load_path.find("stylesheets/secondary.css")).to be_nil
     end
 
+    it "skips hidden subdirectories, like the default site's `*` glob" do
+      expect(load_path.find("secondary.css").path.to_s).to include("/assets/stylesheets/")
+    end
+
     it "is served at its digested URL" do
       get helpers.asset_path("secondary.css")
       expect(response).to have_http_status(:ok)

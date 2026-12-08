@@ -95,8 +95,9 @@ module Sitepress
         # `assets/stylesheets/docs.css` resolves as `docs.css`, not
         # `stylesheets/docs.css`. Propshaft reads config.assets.paths
         # after this initializer, so this works for dev serving and
-        # production precompile.
-        path.children.select(&:directory?).sort.each do |dir|
+        # production precompile. Globbing `*` also skips hidden
+        # directories, as the default site's glob does.
+        path.glob("*").select(&:directory?).sort.each do |dir|
           app.config.assets.paths << dir.to_s
         end
       }
