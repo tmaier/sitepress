@@ -41,6 +41,9 @@ describe "asset pipeline integration", type: :request do
     end
 
     it "skips hidden subdirectories, like the default site's `*` glob" do
+      asset_paths = Rails.application.config.assets.paths.map(&:to_s)
+      expect(asset_paths.grep(%r{/secondary/assets/})).not_to be_empty
+      expect(asset_paths.none? { |path| path.end_with?("/.cache") }).to be(true)
       expect(load_path.find("secondary.css").path.to_s).to include("/assets/stylesheets/")
     end
 
