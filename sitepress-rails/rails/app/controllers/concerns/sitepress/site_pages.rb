@@ -129,15 +129,26 @@ module Sitepress
     # no-store for private, which still lets browsers store the file.
     def send_binary_resource(resource)
       path = resource.asset.path
-      unless response.cache_control[:no_store]
+      unless app_set_no_store?
         stat = File.stat(path)
-        expires_in 0, public: true, must_revalidate: true if response.cache_control.empty?
+        expires_in 0, public: true, must_revalidate: true unless app_set_cache_control?
         return unless stale?(etag: [stat.mtime.to_i, stat.mtime.nsec, stat.size], last_modified: stat.mtime)
       end
 
       send_file path,
         disposition: :inline,
         type: resource.mime_type.to_s
+    end
+
+    # The app may set Cache-Control through `expires_in` and friends (the
+    # response.cache_control hash) or by writing the raw header.
+    def app_set_cache_control?
+      response.cache_control.present? || response.headers["Cache-Control"].present?
+    end
+
+    def app_set_no_store?
+      response.cache_control[:no_store] ||
+        response.headers["Cache-Control"].to_s.match?(/(?:\A|[\s,])no-store(?:[\s,;=]|\z)/i)
     end
 
     # Sitepress::ResourceNotFound is handled in the default Sitepress::SiteController

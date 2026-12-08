@@ -13,5 +13,13 @@ Rails.application.routes.draw do
     sitepress_pages controller: "no_store", as: :no_store_page
   end
 
+  scope "raw-private" do
+    sitepress_pages controller: "raw_private", as: :raw_private_page
+  end
+
+  scope "raw-no-store" do
+    sitepress_pages controller: "raw_no_store", as: :raw_no_store_page
+  end
+
   sitepress_pages
 end

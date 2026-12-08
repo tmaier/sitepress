@@ -117,11 +117,60 @@ describe "serving non-renderable resources", type: :request do
       expect(response.headers["Cache-Control"]).to eq("no-store")
     end
 
+    it "sends no validators" do
+      get path
+      expect(response.headers["ETag"]).to be_nil
+      expect(response.headers["Last-Modified"]).to be_nil
+    end
+
     it "sends the file even with a matching If-None-Match" do
       get "/images/dot.gif"
       get path, headers: { "If-None-Match" => response.headers["ETag"] }
       expect(response).to have_http_status(:ok)
       expect(response.body.b).to eq(File.binread(file))
     end
+  end
+
+  context "when the app set the raw Cache-Control header" do
+    # RawPrivateController sets `response.headers["Cache-Control"]` directly.
+    let(:path) { "/raw-private/images/dot.gif" }
+
+    it "keeps the app's Cache-Control" do
+      get path
+      expect(response).to have_http_status(:ok)
+      # Rails re-serializes the header, so the directives may be reordered.
+      expect(response.headers["Cache-Control"].split(", ")).to match_array(["private", "max-age=60"])
+    end
+
+    it "still answers 304 Not Modified to a matching If-None-Match" do
+      get path
+      get path, headers: { "If-None-Match" => response.headers["ETag"] }
+      expect(response).to have_http_status(:not_modified)
+    end
+  end
+
+  context "when the app set the raw Cache-Control header to no-store" do
+    let(:path) { "/raw-no-store/images/dot.gif" }
+
+    it "keeps no-store and sends no validators" do
+      get path
+      expect(response).to have_http_status(:ok)
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+      expect(response.headers["ETag"]).to be_nil
+      expect(response.headers["Last-Modified"]).to be_nil
+    end
+
+    it "sends the file even with a matching If-None-Match" do
+      get "/images/dot.gif"
+      get path, headers: { "If-None-Match" => response.headers["ETag"] }
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
+  it "uses the same ETag whichever controller serves the file" do
+    get "/images/dot.gif"
+    etag = response.headers["ETag"]
+    get "/cached/images/dot.gif"
+    expect(response.headers["ETag"]).to eq(etag)
   end
 end
