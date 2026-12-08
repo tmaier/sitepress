@@ -124,12 +124,16 @@ module Sitepress
     # instead of downloading the file again. Files in pages/ are public
     # site content, so shared caches may store them too, unless the app
     # already set its own Cache-Control. The ETag leaves out the path, so it
-    # survives deploys into a new release directory.
+    # survives deploys into a new release directory. An app that set
+    # no-store gets the file without validators: Rails' stale? would swap
+    # no-store for private, which still lets browsers store the file.
     def send_binary_resource(resource)
       path = resource.asset.path
-      stat = File.stat(path)
-      expires_in 0, public: true, must_revalidate: true if response.cache_control.empty?
-      return unless stale?(etag: [stat.mtime.to_i, stat.size], last_modified: stat.mtime)
+      unless response.cache_control[:no_store]
+        stat = File.stat(path)
+        expires_in 0, public: true, must_revalidate: true if response.cache_control.empty?
+        return unless stale?(etag: [stat.mtime.to_i, stat.size], last_modified: stat.mtime)
+      end
 
       send_file path,
         disposition: :inline,

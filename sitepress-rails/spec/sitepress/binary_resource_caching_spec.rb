@@ -90,4 +90,24 @@ describe "serving non-renderable resources", type: :request do
       expect(response).to have_http_status(:not_modified)
     end
   end
+
+  context "when the app set Cache-Control: no-store" do
+    # NoStoreController sets `no_store` in a before_action. Rails' stale?
+    # would replace it with `private`, which still lets browsers store the
+    # file, so Sitepress skips conditional GET for these responses.
+    let(:path) { "/no-store/images/dot.gif" }
+
+    it "keeps no-store" do
+      get path
+      expect(response).to have_http_status(:ok)
+      expect(response.headers["Cache-Control"]).to eq("no-store")
+    end
+
+    it "sends the file even with a matching If-None-Match" do
+      get "/images/dot.gif"
+      get path, headers: { "If-None-Match" => response.headers["ETag"] }
+      expect(response).to have_http_status(:ok)
+      expect(response.body.b).to eq(File.binread(file))
+    end
+  end
 end

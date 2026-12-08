@@ -9,5 +9,9 @@ Rails.application.routes.draw do
     sitepress_pages controller: "cached", as: :cached_page
   end
 
+  scope "no-store" do
+    sitepress_pages controller: "no_store", as: :no_store_page
+  end
+
   sitepress_pages
 end
