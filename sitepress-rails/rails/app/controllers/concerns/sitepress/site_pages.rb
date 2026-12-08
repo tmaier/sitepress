@@ -158,8 +158,8 @@ module Sitepress
       app_set_cache_control_directive?("no-store")
     end
 
-    def app_set_private?
-      app_set_cache_control_directive?("private")
+    def app_set_public?
+      app_set_cache_control_directive?("public")
     end
 
     def app_set_cache_control_directive?(directive)
@@ -179,9 +179,12 @@ module Sitepress
         # the header. Set the header directly: `expires_in immutable: true`
         # renders as `immutable=true` on Rails 7.2. A digest doesn't make
         # the content public, though: an app's no-store is kept as is, and
-        # its private keeps the response out of shared caches.
+        # once the app set any Cache-Control the response stays private
+        # unless it asked for public. Rails' `expires_in` is private by
+        # default and doesn't record that in the cache_control hash, so
+        # checking for private would miss it.
         unless app_set_no_store?
-          visibility = app_set_private? ? "private" : "public"
+          visibility = !app_set_cache_control? || app_set_public? ? "public" : "private"
           response.cache_control.clear
           response.headers["Cache-Control"] = "max-age=#{DIGESTED_RESOURCE_MAX_AGE.to_i}, #{visibility}, immutable"
         end
