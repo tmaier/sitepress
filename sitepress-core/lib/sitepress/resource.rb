@@ -79,9 +79,10 @@ module Sitepress
 
     # Request path that changes with the content, e.g.
     # `/de/foo/hero-3f9a1c2b.webp`, so it can be cached forever. Nil for
-    # renderable pages.
+    # renderable pages, and for the root resource, whose request path `/`
+    # has no name to put the digest next to.
     def digested_request_path
-      File.join("/", *lineage, digested_request_filename) if digest
+      File.join("/", *lineage, digested_request_filename) if digest && !request_filename.empty?
     end
 
 

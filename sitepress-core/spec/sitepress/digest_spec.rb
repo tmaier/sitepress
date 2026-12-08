@@ -110,6 +110,14 @@ RSpec.describe "digested request paths" do
         expect(resource.digested_request_path).to eq("/logo-deadbeef-#{short_digest("logo-bytes")}.png")
       end
 
+      it "is nil for a non-renderable root resource, whose request path has no name to digest" do
+        FileUtils.rm(root.join("pages/index.html.erb"))
+        write "index.html", "<h1>Home</h1>"
+        resource = site.get("/")
+        expect(resource.renderable?).to be false
+        expect(resource.digested_request_path).to be_nil
+      end
+
       it "is nil for renderable pages" do
         expect(site.get("/about").digested_request_path).to be_nil
         expect(site.get("/about").digest).to be_nil
