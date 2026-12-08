@@ -47,6 +47,12 @@ describe "asset pipeline integration", type: :request do
       expect(load_path.find("secondary.css").path.to_s).to include("/assets/stylesheets/")
     end
 
+    it "registers only subdirectories, not regular files directly in assets/" do
+      asset_paths = Rails.application.config.assets.paths.map(&:to_s)
+      expect(asset_paths.grep(%r{/secondary/assets/})).not_to be_empty
+      expect(asset_paths.none? { |path| path.end_with?("secondary/assets/README.txt") }).to be(true)
+    end
+
     it "is served at its digested URL" do
       get helpers.asset_path("secondary.css")
       expect(response).to have_http_status(:ok)
