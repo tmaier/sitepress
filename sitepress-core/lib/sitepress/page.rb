@@ -60,7 +60,7 @@ module Sitepress
       text/x-web-markdown
       text/x-haml
     ].freeze
-    
+
     # Content digest for text files such as SVG, CSS, JS and JSON; nil for
     # template sources (see TEMPLATE_MIME_TYPES).
     def digest

@@ -85,7 +85,6 @@ module Sitepress
       File.join("/", *lineage, digested_request_filename) if digest && !request_filename.empty?
     end
 
-
     # The `page_url|page_path` helper in Rails uses this method to determine the URL of a resource.
     def path
       File.join(*lineage, request_filename)
