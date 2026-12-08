@@ -62,6 +62,20 @@ describe "serving non-renderable resources", type: :request do
     end
   end
 
+  it "changes the ETag when the file changes within the same second" do
+    atime, mtime = File.atime(file), File.mtime(file)
+    begin
+      File.utime(atime, Time.at(mtime.to_i, 100, :millisecond), file)
+      get path
+      etag = response.headers["ETag"]
+      File.utime(atime, Time.at(mtime.to_i, 600, :millisecond), file)
+      get path
+      expect(response.headers["ETag"]).not_to eq(etag)
+    ensure
+      File.utime(atime, mtime, file)
+    end
+  end
+
   it "keeps the ETag when the same file is served from another directory" do
     get path
     etag = response.headers["ETag"]

@@ -132,7 +132,7 @@ module Sitepress
       unless response.cache_control[:no_store]
         stat = File.stat(path)
         expires_in 0, public: true, must_revalidate: true if response.cache_control.empty?
-        return unless stale?(etag: [stat.mtime.to_i, stat.size], last_modified: stat.mtime)
+        return unless stale?(etag: [stat.mtime.to_i, stat.mtime.nsec, stat.size], last_modified: stat.mtime)
       end
 
       send_file path,
